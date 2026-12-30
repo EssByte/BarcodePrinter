@@ -307,6 +307,12 @@ class ImagePrinter:
         
         width, height = image.size
         width_bytes = (width + 7) // 8
+        # BITMAP rows are whole bytes, and Pillow fills the spare bits with 0
+        # (black), so widen to a full byte with white first.
+        if width % 8:
+            padded = Image.new('1', (width_bytes * 8, height), 1)
+            padded.paste(image, (0, 0))
+            image = padded
         data = image.tobytes()
         
         # BITMAP Header: mode 0 (Overwrite)
@@ -317,10 +323,12 @@ class ImagePrinter:
     def get_full_command(self, image, copies=1, width_mm=75, height_mm=50):
         """Wraps the bitmap in standard TPSL start/end commands"""
         # The printer feeds the bitmap upside down relative to how it's
-        # rendered here, so flip it before it goes out -- rotating here
-        # (rather than in each render_* method) fixes every image-printed
-        # label (35x25, Fun Bake, custom sizes) in one place.
-        image = image.transpose(Image.ROTATE_180)
+        # rendered here, so flip it before it goes out. Some layouts render on
+        # a canvas larger than the sticker, so trim to the sticker first:
+        # rotating the whole canvas would move the content off the label.
+        label_w = min(image.width, round(width_mm * self.dpmm))
+        label_h = min(image.height, round(height_mm * self.dpmm))
+        image = image.crop((0, 0, label_w, label_h)).transpose(Image.ROTATE_180)
 
         # Automatically save a copy of the image to the images/ folder for debugging
         try:
