@@ -12,6 +12,24 @@ class ImagePrinter:
         # dots per mm: 203 DPI / 25.4 mm/in approx 8 dots/mm
         self.dpmm = dpi / 25.4
         
+    def draw_code128(self, value, max_width, height, max_dots=None):
+        """
+        Draws Code 128 bars with every module a whole number of dots wide.
+        Resizing a pre-rendered barcode makes bar widths uneven, which
+        scanners can't read. Uses the widest module that fits max_width.
+        """
+        from barcode import Code128
+        modules = Code128(value).build()[0]
+        dots = max(1, max_width // len(modules))
+        if max_dots:
+            dots = min(dots, max_dots)
+        bars = Image.new('1', (len(modules) * dots, height), 1)
+        draw = ImageDraw.Draw(bars)
+        for i, module in enumerate(modules):
+            if module == '1':
+                draw.rectangle([i * dots, 0, (i + 1) * dots - 1, height - 1], fill=0)
+        return bars
+
     def render_fun_bake_label(self, data):
         """
         Renders the variable-data portion of the Fun Bake label (75mm x 50mm).
@@ -85,19 +103,11 @@ class ImagePrinter:
 
         barcode_value = data.get('barcode_value', '000000')
         try:
-            from barcode import Code128
-            rv = io.BytesIO()
-            Code128(barcode_value, writer=ImageWriter()).write(rv, options={
-                "write_text": False, "module_height": 5.0, "module_width": 0.22,
-                "quiet_zone": 1.0, "background": "white", "foreground": "black"
-            })
-            rv.seek(0)
-            bc = Image.open(rv).convert('1')
-            bw, bh = bc.size
             th = 60
-            tw = min(int(bw * th / bh), COL - PAD * 2)
-            bc = bc.resize((tw, th))
-            image.paste(bc, (PAD, MID_Y + 22))
+            bc = self.draw_code128(barcode_value, COL - PAD * 2, th, max_dots=3)
+            # Centred, so there is blank space either side for the scanner
+            bc_x = (COL - bc.width) // 2
+            image.paste(bc, (bc_x, MID_Y + 22))
             draw.text((PAD, MID_Y + 22 + th + 2), barcode_value, fill=0, font=f_med)
         except Exception as e:
             print(f"Barcode render error: {e}")
@@ -179,19 +189,12 @@ class ImagePrinter:
         # 3. Barcode
         barcode_value = data.get('barcode_value', '000000')
         try:
-            from barcode import Code128
-            rv = io.BytesIO()
-            Code128(barcode_value, writer=ImageWriter()).write(rv, options={
-                "write_text": False, "module_height": 5.0, "module_width": 0.22,
-                "quiet_zone": 1.0, "background": "white", "foreground": "black"
-            })
-            rv.seek(0)
-            bc = Image.open(rv).convert('1')
-            bw, bh = bc.size
             th = 55
-            tw = min(int(bw * th / bh), 300)
-            bc = bc.resize((tw, th))
-            image.paste(bc, (BASE_X, curr_y))
+            label_w = round(35 * self.dpmm)
+            bc = self.draw_code128(barcode_value, label_w - 2 * 16, th)
+            # Start at BASE_X, moving left if needed so the right side stays blank
+            x = min(BASE_X, (label_w - bc.width) // 2)
+            image.paste(bc, (x, curr_y))
             curr_y += th + 4
         except Exception as e:
             print(f"Barcode render error: {e}")
@@ -277,15 +280,7 @@ class ImagePrinter:
                 w = int(el.get("width", 200))
                 h = int(el.get("height", 50))
                 try:
-                    from barcode import Code128
-                    rv = io.BytesIO()
-                    Code128(val, writer=ImageWriter()).write(rv, options={
-                        "write_text": False, "module_height": 5.0, "module_width": 0.22,
-                        "quiet_zone": 1.0, "background": "white", "foreground": "black"
-                    })
-                    rv.seek(0)
-                    bc = Image.open(rv).convert('1')
-                    bc = bc.resize((w, h))
+                    bc = self.draw_code128(val, w, h)
                     image.paste(bc, (x, y))
                 except Exception as e:
                     print("Barcode error:", e)
