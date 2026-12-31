@@ -118,6 +118,8 @@ class ImagePrinter:
         draw.text((rx, MID_Y + 4), "HARGA  价格  PRICE", fill=0, font=f_label)
         price      = data.get('unit_price_integer', '0.00')
         net_weight = data.get('net_weight', '')
+        if price.startswith("RM "):  # the item table already includes it
+            price = price[3:]
         price_line = f"RM {price}"
         if net_weight:
             price_line += f" / {net_weight}"
