@@ -589,7 +589,7 @@ class SettingsWindow(QMainWindow):
         tpsl_p = QWidget(); t_lay = QVBoxLayout(tpsl_p); t_lay.setContentsMargins(0, 0, 0, 0)
         self.use_tpsl = QRadioButton("Set TPSL as Active Language")
         self.combo_tpsl_size = self.add_field(t_lay, "Label Size Preset", "combo")
-        self.cb_tpsl_script = QCheckBox("Print this size from the script below (otherwise the app uses its built-in design)")
+        self.cb_tpsl_script = QCheckBox("Use the script below as this size's design (still prints as a graphic)")
         t_lay.addWidget(self.cb_tpsl_script)
         self.tpslCommand = self.add_field(t_lay, "TPSL Script", "textedit")
         self.cb_tpsl_script.toggled.connect(self.tpslCommand.setEnabled)

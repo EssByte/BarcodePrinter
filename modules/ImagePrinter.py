@@ -12,14 +12,29 @@ class ImagePrinter:
         # dots per mm: 203 DPI / 25.4 mm/in approx 8 dots/mm
         self.dpmm = dpi / 25.4
         
+    def load_font(self, size, bold=False):
+        """The app's label font (has Chinese characters), or Pillow's own if missing."""
+        regular = ["C:\\Windows\\Fonts\\msyh.ttc", "arial.ttf",
+                   "/usr/share/fonts/google-droid-sans-fonts/DroidSansFallbackFull.ttf"]
+        for path in (["C:\\Windows\\Fonts\\msyhbd.ttc"] if bold else []) + regular:
+            try:
+                return ImageFont.truetype(path, size)
+            except OSError:
+                continue
+        return ImageFont.load_default(size)
+
+    def code128_modules(self, value):
+        """The barcode as a string of 1 (bar) and 0 (space), one per module."""
+        from barcode import Code128
+        return Code128(value).build()[0]
+
     def draw_code128(self, value, max_width, height, max_dots=None):
         """
         Draws Code 128 bars with every module a whole number of dots wide.
         Resizing a pre-rendered barcode makes bar widths uneven, which
         scanners can't read. Uses the widest module that fits max_width.
         """
-        from barcode import Code128
-        modules = Code128(value).build()[0]
+        modules = self.code128_modules(value)
         dots = max(1, max_width // len(modules))
         if max_dots:
             dots = min(dots, max_dots)

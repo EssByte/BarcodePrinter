@@ -18,6 +18,7 @@ from modules.SendCommand import SendCommand
 from modules.Configurations import BarcodeConfig, LEGACY_BARCODE_SIZE_OPTIONS
 from modules.ImagePrinter import ImagePrinter
 from modules.size_converter import SizeConverter
+from modules.tspl_renderer import TsplRenderer
 from modules.label_details_dialog import LabelDetailsDialog
 from modules.threads import FetchItemsThread, FilterItemsBinaryThread
 from modules.utils import resource_path, split_description, replace_placeholders
@@ -618,7 +619,12 @@ class BarcodeApp(QMainWindow):
                         description=desc, description_1=d1, description_2=d2,
                         remark=remark_text, barcode_value=bc, unit_price_integer=price, weight=net_weight_val, batch=batch_val, copies=qty
                     )
-                    if self.config.get_use_zpl(): printer_clear = "^XA^CLS^XZ"
+                    if self.config.get_use_zpl():
+                        printer_clear = "^XA^CLS^XZ"
+                    elif "Graphic" in sz:
+                        # Graphic sizes stay graphic: draw the script and send the picture
+                        print_data = TsplRenderer().render(print_data)
+                        printer_clear = b""
 
                 if mode == 'USB':
                     payload = print_data.encode('utf-8') if isinstance(print_data, str) else print_data
