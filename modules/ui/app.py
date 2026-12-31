@@ -175,16 +175,6 @@ class BarcodeApp(QMainWindow):
         # Search UI
         search_layout = QHBoxLayout()
 
-        # Brand lockup at the far left of the search row, matching the
-        # same logo + wordmark treatment used in the Settings sidebar.
-        brand_logo = QLabel()
-        brand_logo.setPixmap(QIcon(resource_path("images/logo.ico")).pixmap(26, 26))
-        brand_name = QLabel("BARCODE PRO")
-        brand_name.setObjectName("brand_name")
-        search_layout.addWidget(brand_logo)
-        search_layout.addWidget(brand_name)
-        search_layout.addSpacing(16)
-
         search_label = QLabel("Search:")
         self.item_code_input = QLineEdit(self)
         self.item_code_input.setPlaceholderText('Enter Item Code')
@@ -330,7 +320,6 @@ class BarcodeApp(QMainWindow):
             QWidget#central_widget {{ background-color: {APP_CANVAS}; }}
 
             QMenuBar {{ background-color: {APP_INK}; color: #ffffff; padding: 6px 8px; font-family: 'Segoe UI'; font-weight: 600; }}
-            QLabel#brand_name {{ color: {APP_INK}; font-family: 'Segoe UI Semibold'; font-weight: 700; font-size: 14px; }}
             QMenuBar::item {{ background: transparent; padding: 6px 14px; border-radius: 6px; }}
             QMenuBar::item:selected {{ background-color: #2a2d33; }}
             QMenu {{ background-color: {APP_SURFACE}; border: 1px solid {APP_BORDER}; padding: 4px; }}
