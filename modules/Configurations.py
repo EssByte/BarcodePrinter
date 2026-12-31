@@ -7,6 +7,36 @@ from PyQt5.QtCore import QSettings, pyqtSignal, QObject
 # their combo boxes always agree on the same strings/order.
 LEGACY_BARCODE_SIZE_OPTIONS = ["Size 1 (35x25 Graphic)", "Size 2", "Size 3", "75x55 (Graphic)"]
 
+# Starting script for the 75x55 label. Follows the app's built-in design: the
+# top is left empty for the header already printed on the sticker.
+TPSL_FUNBAKE_DEFAULT = """\
+SPEED 2.0
+DENSITY 7
+DIRECTION 1
+SIZE 75 mm,50 mm
+OFFSET 0.000
+REFERENCE 0,0
+CLS
+TEXT 15,112,"1",0,1,1,"NAMA PRODUK / PRODUCT NAME"
+TEXT 15,130,"3",0,1,1,"{{description_1}}"
+TEXT 15,160,"3",0,1,1,"{{description_2}}"
+BAR 0,198,600,2
+BAR 366,198,2,118
+TEXT 15,204,"1",0,1,1,"KOD PRODUK / PRODUCT CODE"
+BARCODE 40,222,"128",60,0,0,2,2,"{{barcode_value}}"
+TEXT 40,288,"2",0,1,1,"{{barcode_value}}"
+TEXT 381,204,"1",0,1,1,"HARGA / PRICE"
+TEXT 381,230,"3",0,1,1,"{{unit_price_integer}}"
+TEXT 381,264,"2",0,1,1,"{{weight}}"
+BAR 0,316,600,2
+TEXT 15,322,"1",0,1,1,"GUNA SBL / EXP."
+TEXT 381,322,"1",0,1,1,"LOT / BATCH"
+TEXT 15,342,"3",0,1,1,"{{remark}}"
+TEXT 381,342,"3",0,1,1,"{{batch}}"
+PRINT {{copies}}
+EOP
+"""
+
 class BarcodeConfig(QObject):
 
     setting_changed = pyqtSignal(str, object)
@@ -233,9 +263,13 @@ class BarcodeConfig(QObject):
         self.settings.setValue("zpl3", zpl3_template)
         self.setting_changed.emit("zpl3", zpl3_template)
 
+    def _script_or_default(self, key, default):
+        """A saved script, or the default if none (or only a blank one) is saved."""
+        saved = self.settings.value(key)
+        return saved if (saved or "").strip() else default
+
     def get_tpsl_funbake_template(self):
-        default = "SPEED 2.0 \nDENSITY 7 \nDIRECTION 0 \nSIZE 75MM, 50MM \nREFERENCE 0,0 \nCLS \nTEXT 360,20,\"2\",0,1,1,2,\"nama produk / product name\" \nTEXT 360,50,\"3\",0,1,1,2,\"{{description}}\" \nBAR 60,95,530,2 \nBAR 60,95,2,145 \nTEXT 80,115,\"2\",0,1,1,0,\"kod produk / product code\" \nBARCODE 80,140,\"128\",50,0,0,2,4,0,\"{{barcode_value}}\" \nTEXT 80,200,\"2\",0,1,1,0,\"{{barcode_value}}\" \nBAR 440,95,2,145 \nTEXT 455,115,\"2\",0,1,1,0,\"harga / price\" \nTEXT 455,160,\"3\",0,1,1,0,\"RM {{unit_price_integer}}\" \nBAR 590,95,2,145 \nBAR 60,240,530,2 \nTEXT 80,260,\"2\",0,1,1,0,\"expire date\" \nTEXT 80,290,\"3\",0,1,1,0,\"{{remark}}\" \nPRINT {{copies}} \nEOP"
-        return self.settings.value("tpsl_funbake", default)
+        return self._script_or_default("tpsl_funbake", TPSL_FUNBAKE_DEFAULT)
     
     def set_tpsl_funbake_template(self, template):
         self.settings.setValue("tpsl_funbake", template)
@@ -243,7 +277,7 @@ class BarcodeConfig(QObject):
 
     def get_zpl_funbake_template(self):
         default = "^XA\n^FO0,20^FB600,1,0,C,0^A0N,20,20^FDnama produk / product name^FS\n^FO0,50^FB600,1,0,C,0^A0N,30,30^FD{{description}}^FS\n^FO10,95^GB580,2,2^FS\n^FO10,95^GB2,145,2^FS\n^FO25,115^A0N,20,20^FDkod produk / product code^FS\n^FO25,140^BY2,3,50^BCN,50,N,N,N^FD{{barcode_value}}^FS\n^FO25,200^A0N,20,20^FD{{barcode_value}}^FS\n^FO400,95^GB2,145,2^FS\n^FO415,115^A0N,20,20^FDharga / price^FS\n^FO415,160^A0N,30,30^FDRM {{unit_price_integer}}^FS\n^FO590,95^GB2,145,2^FS\n^FO10,240^GB580,2,2^FS\n^FO25,260^A0N,20,20^FDexpire date^FS\n^FO25,290^A0N,30,30^FD{{remark}}^FS\n^PQ{{copies}}\n^XZ"
-        return self.settings.value("zpl_funbake", default)
+        return self._script_or_default("zpl_funbake", default)
     
     def set_zpl_funbake_template(self, template):
         self.settings.setValue("zpl_funbake", template)
