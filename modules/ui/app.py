@@ -598,7 +598,7 @@ class BarcodeApp(QMainWindow):
                     im = image_printer.render_custom_label(data, {"elements": profile["elements"]}, W=W, H=H)
                     print_data = image_printer.get_full_command(im, copies=int(qty), width_mm=profile["width_mm"], height_mm=profile["height_mm"])
                     printer_clear = b""
-                elif "Graphic" in sz:
+                elif not self.config.get_print_from_script("zpl" if self.config.get_use_zpl() else "tpsl", sz):
                     image_printer = ImagePrinter()
                     if "35x25" in sz or "Size 1" in sz:
                         item_code = self.item_table.item(row, 3).text()
@@ -621,9 +621,12 @@ class BarcodeApp(QMainWindow):
                     printer_clear = b""
                 else:
                     tmpl = self.get_current_template()
+                    if not (tmpl or "").strip():
+                        raise Exception(f"No script is saved for '{sz}'. Add one in Settings > Label Templates.")
                     print_data = replace_placeholders(
                         tmpl, self.logger, 
-                        companyName=self.config.get_company_name(), description=desc, description_1=d1, description_2=d2, 
+                        companyName=self.config.get_company_name(), item_code=self.item_table.item(row, 3).text(),
+                        description=desc, description_1=d1, description_2=d2,
                         remark=remark_text, barcode_value=bc, unit_price_integer=price, weight=net_weight_val, batch=batch_val, copies=qty
                     )
                     if self.config.get_use_zpl(): printer_clear = "^XA^CLS^XZ"
@@ -647,12 +650,12 @@ class BarcodeApp(QMainWindow):
     def get_current_template(self):
         sz = self.barcode_size.currentText()
         if self.config.get_use_zpl():
-            if "Graphic" in sz: return self.config.get_zpl_funbake_template()
+            if "75x55" in sz: return self.config.get_zpl_funbake_template()
             if "Size 2" in sz: return self.config.get_zpl_size80_template()
             if "Size 3" in sz: return self.config.get_zpl_size3_template()
             return self.config.get_zpl_template()
         else:
-            if "Graphic" in sz: return self.config.get_tpsl_funbake_template()
+            if "75x55" in sz: return self.config.get_tpsl_funbake_template()
             if "Size 2" in sz: return self.config.get_tpsl_size80_template()
             if "Size 3" in sz: return self.config.get_tpsl_size3_template()
             return self.config.get_tpsl_template()

@@ -589,7 +589,10 @@ class SettingsWindow(QMainWindow):
         tpsl_p = QWidget(); t_lay = QVBoxLayout(tpsl_p); t_lay.setContentsMargins(0, 0, 0, 0)
         self.use_tpsl = QRadioButton("Set TPSL as Active Language")
         self.combo_tpsl_size = self.add_field(t_lay, "Label Size Preset", "combo")
+        self.cb_tpsl_script = QCheckBox("Print this size from the script below (otherwise the app uses its built-in design)")
+        t_lay.addWidget(self.cb_tpsl_script)
         self.tpslCommand = self.add_field(t_lay, "TPSL Script", "textedit")
+        self.cb_tpsl_script.toggled.connect(self.tpslCommand.setEnabled)
         self.tpslCommand.setObjectName("field_mono")
         t_lay.addWidget(self.use_tpsl)
         self.template_stack.addWidget(tpsl_p)
@@ -598,10 +601,19 @@ class SettingsWindow(QMainWindow):
         zpl_p = QWidget(); z_lay = QVBoxLayout(zpl_p); z_lay.setContentsMargins(0, 0, 0, 0)
         self.use_zpl = QRadioButton("Set ZPL as Active Language")
         self.combo_zpl_size = self.add_field(z_lay, "Label Size Preset", "combo")
+        self.cb_zpl_script = QCheckBox("Print this size from the script below (otherwise the app uses its built-in design)")
+        z_lay.addWidget(self.cb_zpl_script)
         self.zplCommand = self.add_field(z_lay, "ZPL Script", "textedit")
+        self.cb_zpl_script.toggled.connect(self.zplCommand.setEnabled)
         self.zplCommand.setObjectName("field_mono")
         z_lay.addWidget(self.use_zpl)
         self.template_stack.addWidget(zpl_p)
+
+        # The two buttons sit on different pages, so Qt doesn't treat them as
+        # one choice by itself -- without this both could stay ticked.
+        self.language_group = QButtonGroup(self)
+        self.language_group.addButton(self.use_tpsl)
+        self.language_group.addButton(self.use_zpl)
 
         script_card.addWidget(self.template_stack)
 
@@ -866,6 +878,11 @@ class SettingsWindow(QMainWindow):
             elif current_zpl_size == self.options[3]:
                 self.config.set_zpl_funbake_template(self.zplCommand.toPlainText())
             
+            for language, size, box in (("tpsl", current_tpsl_size, self.cb_tpsl_script),
+                                        ("zpl", current_zpl_size, self.cb_zpl_script)):
+                if "Graphic" in size:
+                    self.config.set_print_from_script(language, size, box.isChecked())
+
             self.logger.info(f"Saved TPSL template for size: {current_tpsl_size}")
             self.logger.info(f"Saved ZPL template for size: {current_zpl_size}")
             
@@ -905,6 +922,7 @@ class SettingsWindow(QMainWindow):
         tmpls = {self.options[0]: self.config.get_tpsl_template, self.options[1]: self.config.get_tpsl_size80_template, 
                  self.options[2]: self.config.get_tpsl_size3_template, self.options[3]: self.config.get_tpsl_funbake_template}
         if size in tmpls: self.tpslCommand.setText(tmpls[size]())
+        self.show_script_option("tpsl", size, self.cb_tpsl_script, self.tpslCommand)
 
     def on_zplSize_changed(self):
         size = self.combo_zpl_size.currentText()
@@ -912,6 +930,14 @@ class SettingsWindow(QMainWindow):
         tmpls = {self.options[0]: self.config.get_zpl_template, self.options[1]: self.config.get_zpl_size80_template, 
                  self.options[2]: self.config.get_zpl_size3_template, self.options[3]: self.config.get_zpl_funbake_template}
         if size in tmpls: self.zplCommand.setText(tmpls[size]())
+        self.show_script_option("zpl", size, self.cb_zpl_script, self.zplCommand)
+
+    def show_script_option(self, language, size, checkbox, editor):
+        """Offer the script on/off choice only for sizes that have a built-in design."""
+        use_script = self.config.get_print_from_script(language, size)
+        checkbox.setVisible("Graphic" in size)
+        checkbox.setChecked(use_script)
+        editor.setEnabled(use_script)
 
     def populate_printer_list(self):
         self.printer_list.clear()

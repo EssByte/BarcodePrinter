@@ -314,6 +314,21 @@ class BarcodeConfig(QObject):
         self.settings.setValue("trustedConnection", trusted_connection)
         self.setting_changed.emit("trustedConnection", trusted_connection)
 
+    def get_print_from_script(self, language, size):
+        """
+        Whether a built-in label size prints from its saved script.
+        The "Graphic" sizes are drawn by the app unless this is turned on;
+        every other size always prints from its script.
+        """
+        if "Graphic" not in size:
+            return True
+        return self.settings.value(f"printFromScript/{language}/{size}", False, type=bool)
+
+    def set_print_from_script(self, language, size, enabled):
+        key = f"printFromScript/{language}/{size}"
+        self.settings.setValue(key, enabled)
+        self.setting_changed.emit(key, enabled)
+
     def get_tpslSize(self):
         return self.settings.value("tpslSize", False, type=str)
 
