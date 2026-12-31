@@ -606,7 +606,7 @@ class BarcodeApp(QMainWindow):
                             'description': desc, 'barcode_value': bc, 'remark': remark_text, 
                             'unit_price_integer': price, 'net_weight': net_weight_val, 'batch': batch_val
                         })
-                        print_data = image_printer.get_full_command(im, copies=int(qty), width_mm=75, height_mm=50)
+                        print_data = image_printer.get_full_command(im, copies=int(qty), width_mm=75, height_mm=50, flip=False)
                     printer_clear = b""
                 else:
                     tmpl = self.get_current_template()

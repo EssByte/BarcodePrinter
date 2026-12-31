@@ -315,15 +315,19 @@ class ImagePrinter:
         
         return header + data
 
-    def get_full_command(self, image, copies=1, width_mm=75, height_mm=50):
+    def get_full_command(self, image, copies=1, width_mm=75, height_mm=50, flip=True):
         """Wraps the bitmap in standard TPSL start/end commands"""
         # The printer feeds the bitmap upside down relative to how it's
-        # rendered here, so flip it before it goes out. Some layouts render on
+        # rendered here, so flip it by default. Some layouts render on
         # a canvas larger than the sticker, so trim to the sticker first:
         # rotating the whole canvas would move the content off the label.
         label_w = min(image.width, round(width_mm * self.dpmm))
         label_h = min(image.height, round(height_mm * self.dpmm))
-        image = image.crop((0, 0, label_w, label_h)).transpose(Image.ROTATE_180)
+        image = image.crop((0, 0, label_w, label_h))
+        # DIRECTION 1 below already turns the label, which is all the 75x55
+        # stock needs; callers pass flip=False for it.
+        if flip:
+            image = image.transpose(Image.ROTATE_180)
 
         # Automatically save a copy of the image to the images/ folder for debugging
         try:
